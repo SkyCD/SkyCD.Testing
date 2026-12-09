@@ -4,6 +4,6 @@ Test standalone SkyCD plugins with .NET 10 and the published SkyCD SDK. A test p
 
 - RecordingHostCommandApi captures notification and navigation requests from menu capabilities.
 - PluginAssemblyMetadata.Inspect describes the SDK metadata and capability types of an assembly already loaded by the test.
-- TestWorkspace and ByteArrayMediaSource keep their existing SkyCD.TestSupport namespace.
+- TestWorkspace and ByteArrayMetadataStream keep their existing SkyCD.TestSupport namespace.
 
 The package is independent of SkyCD host projects and assertion frameworks.

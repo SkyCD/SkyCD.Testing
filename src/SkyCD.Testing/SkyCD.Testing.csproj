@@ -2,7 +2,7 @@
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
-        <Version>3.0.0-alpha.1</Version>
+        <Version>3.0.0-alpha.2</Version>
         <Authors>SkyCD</Authors>
         <Description>SDK-based test helpers for standalone SkyCD plugins.</Description>
         <RepositoryUrl>https://github.com/SkyCD/SkyCD.Testing</RepositoryUrl>
@@ -11,7 +11,7 @@
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.2]"/>
+        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.45]"/>
         <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath=""/>
     </ItemGroup>
 </Project>
