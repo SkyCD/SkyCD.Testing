@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using SkyCD.SDK.Capabilities;
-using SkyCD.SDK.Lifecycle;
 
 namespace SkyCD.Testing;
 
@@ -25,11 +24,24 @@ public sealed record PluginAssemblyMetadata(
             .OrderBy(type => type.FullName, StringComparer.Ordinal)
             .ToArray();
 
+        var attributes = assembly.GetCustomAttributesData()
+            .Where(attribute => attribute.AttributeType.Assembly == typeof(IPluginCapability).Assembly)
+            .ToArray();
+
         return new PluginAssemblyMetadata(
-            assembly.GetCustomAttribute<PluginIdAttribute>()?.Id ?? name.Name!,
+            ReadAttribute(attributes, "PluginIdAttribute") ?? name.Name!,
             name.Version!,
-            assembly.GetCustomAttribute<MinHostVersionAttribute>()?.Version,
-            assembly.GetCustomAttribute<MaxHostVersionAttribute>()?.Version,
+            ReadAttribute(attributes, "MinHostVersionAttribute"),
+            ReadAttribute(attributes, "MaxHostVersionAttribute"),
             capabilities);
+    }
+
+    private static string? ReadAttribute(IReadOnlyList<CustomAttributeData> attributes, string typeName)
+    {
+        var attribute = attributes.FirstOrDefault(candidate =>
+                candidate.AttributeType.FullName == "SkyCD.SDK.Attributes." + typeName)
+            ?? attributes.FirstOrDefault(candidate =>
+                candidate.AttributeType.FullName == "SkyCD.SDK.Lifecycle." + typeName);
+        return attribute?.ConstructorArguments[0].Value as string;
     }
 }
