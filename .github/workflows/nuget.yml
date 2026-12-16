@@ -40,9 +40,20 @@ jobs:
           name: testing-nuget
           path: artifacts/*.nupkg
           if-no-files-found: error
+  required-checks:
+    name: Required checks
+    if: always()
+    needs: [pack]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every job to pass
+        env:
+          PACK_RESULT: ${{ needs.pack.result }}
+        run: test "$PACK_RESULT" = success
+
   publish:
     if: github.ref_type == 'tag'
-    needs: pack
+    needs: [pack, required-checks]
     runs-on: ubuntu-latest
     permissions:
       contents: write
