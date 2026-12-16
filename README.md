@@ -6,15 +6,13 @@
 
 # SkyCD.Testing
 
-A SkyCD plugin can be checked without starting the SkyCD application. This package holds the stand-in pieces a plugin's own test project needs: a host double that remembers what a plugin asked the application to do, a throwaway folder for test files, a limited in-memory file for metadata reads, and a reader that reports which capabilities a plugin assembly declares. It was split out of the SkyCD project so every plugin repository can test the same way.
+Testing a plugin does not require starting a host application. This package holds the stand-in pieces a plugin's own test project needs: a host double that records what a plugin asked the host to do, a throwaway folder for test files, a limited in-memory file for metadata reads, and a reader that reports which capabilities a plugin assembly declares. A plugin test can therefore assert on the calls it made instead of on side effects in a running application.
 
 ## Why this library?
 
-- It does not depend on the SkyCD host. `src/SkyCD.Testing/SkyCD.Testing.csproj` has exactly one `PackageReference`, `SkyCD.SDK`, no `ProjectReference`, and no UI framework reference.
-- It does not reference a test framework. Neither xUnit, NUnit, MSTest, nor Microsoft.Testing.Platform appears in the project or the source, so the consuming test project picks its own runner and assertion library.
-- The public surface stays small: four `sealed` types in two namespaces, `SkyCD.Testing` (`RecordingHostCommandApi`, `PluginAssemblyMetadata`) and the retained `SkyCD.TestSupport` (`TestWorkspace`, `ByteArrayMetadataStream`).
-- Inputs are pinned. `RestorePackagesWithLockFile` is enabled, `packages.lock.json` records the resolved SDK version and content hash, CI restores with `--locked-mode`, and `NuGet.Config` clears other sources and maps `SkyCD.SDK` to the `skycd` feed.
-- `Nullable` is enabled, `ImplicitUsings` is not set, so every file declares its own usings, and the project targets `net10.0` only.
+- A plugin test keeps the runner and the assertion library it already chose. `SkyCD.SDK` is the only package the library references, and xUnit, NUnit, MSTest and Microsoft.Testing.Platform appear nowhere in the project or the source (`src/SkyCD.Testing/SkyCD.Testing.csproj`), so no test framework is imposed on the consumer.
+- `ByteArrayMetadataStream` is documented as carrying the same cumulative read accounting as the host, so it charges every read against a budget and throws on the read that would pass it. A metadata parser that overshoots its declared header fails in the test instead of only in the application.
+- `TestWorkspace` deletes its tree the way teardown needs it to: read-only attributes are cleared first, the delete retries with a short delay, and it gives up without throwing. A file still locked when the test ends does not turn a passing test into a teardown error.
 
 ## Installation
 
@@ -27,7 +25,7 @@ dotnet nuget add source https://nuget.pkg.github.com/SkyCD/index.json --name sky
 dotnet add package SkyCD.Testing --version 3.0.0-alpha.4
 ```
 
-Put the reference in the plugin's test project, because the helpers are needed only while tests run; nothing from this package belongs in a shipped plugin, and SkyCD end users never install it.
+Put the reference in the plugin's test project, because the helpers are needed only while tests run; nothing from this package belongs in a shipped plugin.
 
 The package needs a SkyCD.SDK release at or above `3.0.0-alpha.45` and below `4.0.0`, from `<PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.45, 4.0.0)"/>`. Issue #5 replaced the earlier exact pin on `3.0.0-alpha.45` with that range, so a test project may move to a newer SDK prerelease without waiting for a new package here, as long as it stays below 4.0.0. The lock file resolves `3.0.0-alpha.45`.
 
@@ -41,7 +39,7 @@ dotnet pack src/SkyCD.Testing/SkyCD.Testing.csproj -c Release -o artifacts
 dotnet nuget add source "$PWD/artifacts" --name skycd-local
 ```
 
-The SDK version comes from `global.json`: `10.0.100` with `rollForward` set to `latestFeature` and `allowPrerelease` disabled. Restoring also needs the `skycd` feed reachable and authenticated, because `SkyCD.SDK` is published there.
+Use the .NET SDK version `global.json` pins: it fixes a feature band and disallows prereleases. Restoring also needs the `skycd` feed reachable and authenticated, because `SkyCD.SDK` is published there.
 
 ## Usage
 
@@ -81,7 +79,7 @@ source.Read(new byte[256], 0, 256);
 Console.WriteLine($"{source.ReadCount} reads charged {source.ChargedBytes} bytes");
 ```
 
-Behaviour a caller has to know. `RecordingHostCommandApi` implements `SkyCD.SDK.Capabilities.Menu.IHostCommandApi`, stores requests in call order, honours the `CancellationToken`, and has no internal locking. `PluginAssemblyMetadata.Inspect` throws `ArgumentNullException` for a null assembly, reads `PluginIdAttribute`, `MinHostVersionAttribute`, and `MaxHostVersionAttribute` from either `SkyCD.SDK.Attributes` or `SkyCD.SDK.Lifecycle`, leaves a missing host version `null`, and orders `CapabilityTypes` ordinally by full type name after skipping abstract types and types without a parameterless constructor. `TestWorkspace` creates its root on first use rather than in the constructor, rejects a blank relative path, throws `ObjectDisposedException` after disposal, and deletes its tree without throwing, so an undisposed workspace leaves one `skycd-tests-*` directory in the system temp path. `ByteArrayMetadataStream` is read-only, its budget defaults to 16 MiB, a read that would pass the budget throws `InvalidOperationException`, and a zero-length read returns 0 without being charged.
+Behaviour a caller has to know. Every type here is `sealed` and nothing is subclassed, so a test sees exactly the behavior the package provides. `RecordingHostCommandApi` implements `SkyCD.SDK.Capabilities.Menu.IHostCommandApi`, stores requests in call order, honours the `CancellationToken`, and has no internal locking. `PluginAssemblyMetadata.Inspect` throws `ArgumentNullException` for a null assembly, reads `PluginIdAttribute`, `MinHostVersionAttribute`, and `MaxHostVersionAttribute` from either `SkyCD.SDK.Attributes` or `SkyCD.SDK.Lifecycle`, leaves a missing host version `null`, and orders `CapabilityTypes` ordinally by full type name after skipping abstract types and types without a parameterless constructor. `TestWorkspace` creates its root on first use rather than in the constructor, rejects a blank relative path, throws `ObjectDisposedException` after disposal, and deletes its tree without throwing, so an undisposed workspace leaves one `skycd-tests-*` directory in the system temp path. `ByteArrayMetadataStream` is read-only, its budget defaults to 16 MiB, a read that would pass the budget throws `InvalidOperationException`, and a zero-length read returns 0 without being charged.
 
 ## Testing & Quality
 
@@ -98,7 +96,7 @@ version=$(dotnet msbuild src/SkyCD.Testing/SkyCD.Testing.csproj -getProperty:Pac
 test "$GITHUB_REF_NAME" = "v$version"
 ```
 
-There is one runner, `ubuntu-latest`, and no operating-system matrix; the pack job installs the SDK from `global.json` and the publish job requests `10.0.x`. Quality therefore rests on the format check, the compile inside `dotnet pack`, and the tag-and-version check. That pack step also copies `README.md` and `LICENSE` into the package, so a wrong `PackageReadmeFile` path fails the build. Nothing sets `TreatWarningsAsErrors`, the repository has no `Directory.Build.props`, and there is no license, SBOM, or native-asset gate. Publishing pushes the `.nupkg` to the GitHub Packages feed and creates a missing release with `gh release create --verify-tag --prerelease --generate-notes`. Every release so far is a prerelease; the newest is `v3.0.0-alpha.4`.
+There is one runner, `ubuntu-latest`, and no operating-system matrix; the pack job installs the .NET SDK version from `global.json` and the publish job requests the matching release line. Quality therefore rests on the format check, the compile inside `dotnet pack`, and the tag-and-version check. That pack step also copies `README.md` and `LICENSE` into the package, so a wrong `PackageReadmeFile` path fails the build. `global.json` sets `rollForward: latestFeature` and `allowPrerelease: false`; the project sets `RestorePackagesWithLockFile`, and `src/SkyCD.Testing/packages.lock.json` records the resolved `SkyCD.SDK` version and content hash, so the `--locked-mode` restore above resolves exactly that version. `NuGet.Config` clears the source list before adding nuget.org and the `skycd` feed, and maps `SkyCD.SDK` to that feed. `Nullable` is enabled in the project and `ImplicitUsings` is not set, so each source file declares its own usings. Nothing sets `TreatWarningsAsErrors`, the repository has no `Directory.Build.props`, and there is no license, SBOM, or native-asset gate. Publishing pushes the `.nupkg` to the GitHub Packages feed and creates a missing release with `gh release create --verify-tag --prerelease --generate-notes`. Every release so far is a prerelease; the newest is `v3.0.0-alpha.4`.
 
 ## Contributing
 
@@ -109,4 +107,4 @@ There is one runner, `ubuntu-latest`, and no operating-system matrix; the pack j
 - Run `dotnet format src/SkyCD.Testing/SkyCD.Testing.csproj --verify-no-changes` before committing.
 - A new NuGet dependency must pass the SkyCD license gate, which accepts permissive licenses and rejects GPL, LGPL, AGPL, SSPL-1.0, and CC-BY-NC: https://github.com/SkyCD/SkyCD/blob/main/docs/legal/dependency-policy.md
 
-The code is under the BSD-2-Clause license in `LICENSE`, copyright MekDrop. The repository has no third-party notices file, bundled artwork, or native assets.
+The code is under the BSD-2-Clause license in `LICENSE`, copyright MekDrop, and the package adds no third-party code, artwork or native asset.
