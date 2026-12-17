@@ -2,7 +2,7 @@
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
-        <Version>3.0.0-alpha.4</Version>
+        <Version>3.0.0-alpha.5</Version>
         <Authors>SkyCD</Authors>
         <Description>SDK-based test helpers for standalone SkyCD plugins.</Description>
         <RepositoryUrl>https://github.com/SkyCD/SkyCD.Testing</RepositoryUrl>
@@ -12,6 +12,7 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.45, 4.0.0)"/>
+        <PackageReference Include="xunit.extensibility.core" Version="[2.9.3]" PrivateAssets="all"/>
         <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath=""/>
     </ItemGroup>
 </Project>
