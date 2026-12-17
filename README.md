@@ -22,7 +22,7 @@ Packages go to the GitHub Packages feed `https://nuget.pkg.github.com/SkyCD/inde
 
 ```powershell
 dotnet nuget add source https://nuget.pkg.github.com/SkyCD/index.json --name skycd
-dotnet add package SkyCD.Testing --version 3.0.0-alpha.5
+dotnet add package SkyCD.Testing --version 3.0.0-alpha.6
 ```
 
 Put the reference in the plugin's test project, because the helpers are needed only while tests run; nothing from this package belongs in a shipped plugin.
@@ -102,15 +102,18 @@ public sealed class PlatformTests
 }
 ```
 
-Behaviour a caller has to know. Every type here is `sealed` and nothing is subclassed, so a test sees exactly the behavior the package provides. `RecordingHostCommandApi` implements `SkyCD.SDK.Capabilities.Menu.IHostCommandApi`, stores requests in call order, honours the `CancellationToken`, and has no internal locking. `PluginAssemblyMetadata.Inspect` throws `ArgumentNullException` for a null assembly, reads `PluginIdAttribute`, `MinHostVersionAttribute`, and `MaxHostVersionAttribute` from either `SkyCD.SDK.Attributes` or `SkyCD.SDK.Lifecycle`, leaves a missing host version `null`, and orders `CapabilityTypes` ordinally by full type name after skipping abstract types and types without a parameterless constructor. `TestWorkspace` creates its root on first use rather than in the constructor, rejects a blank relative path, throws `ObjectDisposedException` after disposal, and deletes its tree without throwing, so an undisposed workspace leaves one `skycd-tests-*` directory in the system temp path. `ByteArrayMetadataStream` is read-only, its budget defaults to 16 MiB, a read that would pass the budget throws `InvalidOperationException`, and a zero-length read returns 0 without being charged. `WindowsFactAttribute` and `WindowsTheoryAttribute` run only on Windows, `UnixFactAttribute` runs only on Linux or macOS, and `RequiresPwshFactAttribute` runs when `pwsh.exe` (Windows) or `pwsh` (elsewhere) is found on `PATH`; each returns the supplied reason or a default message from `Skip` when the platform check fails.
+Behaviour a caller has to know. Every type here is `sealed` and nothing is subclassed, so a test sees exactly the behavior the package provides. `RecordingHostCommandApi` implements `SkyCD.SDK.Capabilities.Menu.IHostCommandApi`, stores requests in call order, honours the `CancellationToken`, and has no internal locking. `PluginAssemblyMetadata.Inspect` throws `ArgumentNullException` for a null assembly, reads `PluginIdAttribute`, `MinHostVersionAttribute`, and `MaxHostVersionAttribute` from `SkyCD.SDK.Attributes`, leaves a missing host version `null`, and orders `CapabilityTypes` ordinally by full type name after skipping abstract types and types without a parameterless constructor. `TestWorkspace` creates its root on first use rather than in the constructor, rejects a blank relative path, throws `ObjectDisposedException` after disposal, and deletes its tree without throwing, so an undisposed workspace leaves one `skycd-tests-*` directory in the system temp path. `ByteArrayMetadataStream` is read-only, its budget defaults to 16 MiB, a read that would pass the budget throws `InvalidOperationException`, and a zero-length read returns 0 without being charged. `WindowsFactAttribute` and `WindowsTheoryAttribute` run only on Windows, `UnixFactAttribute` runs only on Linux or macOS, and `RequiresPwshFactAttribute` runs when `pwsh.exe` (Windows) or `pwsh` (elsewhere) is found on `PATH`; each returns the supplied reason or a default message from `Skip` when the platform check fails.
 
 ## Testing & Quality
 
-This repository has no test project, so no `dotnet test` runs here. These are the steps from `.github/workflows/nuget.yml`, named "Testing NuGet", which triggers on pull requests, pushes to `main`, and `v*` tags.
+`.github/workflows/nuget.yml`, named "Testing NuGet", triggers on pull requests, pushes to `main`, and `v*` tags. It runs:
 
 ```sh
 dotnet restore src/SkyCD.Testing/SkyCD.Testing.csproj --locked-mode
 dotnet format src/SkyCD.Testing/SkyCD.Testing.csproj --verify-no-changes --no-restore --verbosity minimal
+dotnet restore tests/SkyCD.Testing.Tests/SkyCD.Testing.Tests.csproj
+dotnet format tests/SkyCD.Testing.Tests/SkyCD.Testing.Tests.csproj --verify-no-changes --no-restore --verbosity minimal
+dotnet test tests/SkyCD.Testing.Tests/SkyCD.Testing.Tests.csproj -c Release --no-restore
 dotnet pack src/SkyCD.Testing/SkyCD.Testing.csproj -c Release --no-restore --output artifacts
 
 # on tag pushes only
@@ -119,7 +122,7 @@ version=$(dotnet msbuild src/SkyCD.Testing/SkyCD.Testing.csproj -getProperty:Pac
 test "$GITHUB_REF_NAME" = "v$version"
 ```
 
-There is one runner, `ubuntu-latest`, and no operating-system matrix; the pack job installs the .NET SDK version from `global.json` and the publish job requests the matching release line. Quality therefore rests on the format check, the compile inside `dotnet pack`, and the tag-and-version check. That pack step also copies `README.md` and `LICENSE` into the package, so a wrong `PackageReadmeFile` path fails the build. `global.json` sets `rollForward: latestFeature` and `allowPrerelease: false`; the project sets `RestorePackagesWithLockFile`, and `src/SkyCD.Testing/packages.lock.json` records the resolved `SkyCD.SDK` and `xunit.extensibility.core` versions and content hashes (including `xunit.abstractions`), so the `--locked-mode` restore above resolves exactly those versions. `NuGet.Config` clears the source list before adding nuget.org and the `skycd` feed, and maps `SkyCD.SDK` to that feed. `Nullable` is enabled in the project and `ImplicitUsings` is not set, so each source file declares its own usings. Nothing sets `TreatWarningsAsErrors`, the repository has no `Directory.Build.props`, and there is no license, SBOM, or native-asset gate. Publishing pushes the `.nupkg` to the GitHub Packages feed and creates a missing release with `gh release create --verify-tag --prerelease --generate-notes`. Every release so far is a prerelease; the newest is `v3.0.0-alpha.5`.
+There is one runner, `ubuntu-latest`, and no operating-system matrix; the pack job installs the .NET SDK version from `global.json` and the publish job requests the matching release line. Quality therefore rests on the format checks, the helper unit tests in `tests/SkyCD.Testing.Tests` (covering `ByteArrayMetadataStream`, `TestWorkspace`, `PluginAssemblyMetadata` and `RecordingHostCommandApi`), the compile inside `dotnet pack`, and the tag-and-version check. That pack step also copies `README.md` and `LICENSE` into the package, so a wrong `PackageReadmeFile` path fails the build. `global.json` sets `rollForward: latestFeature` and `allowPrerelease: false`; the project sets `RestorePackagesWithLockFile`, and `src/SkyCD.Testing/packages.lock.json` records the resolved `SkyCD.SDK` and `xunit.extensibility.core` versions and content hashes (including `xunit.abstractions`), so the `--locked-mode` restore above resolves exactly those versions. `NuGet.Config` clears the source list before adding nuget.org and the `skycd` feed, and maps `SkyCD.SDK` to that feed. `Nullable` is enabled in the project and `ImplicitUsings` is not set, so each source file declares its own usings. Nothing sets `TreatWarningsAsErrors`, the repository has no `Directory.Build.props`, and there is no license, SBOM, or native-asset gate. Publishing pushes the `.nupkg` to the GitHub Packages feed and creates a missing release with `gh release create --verify-tag --prerelease --generate-notes`. Every release so far is a prerelease; the newest is `v3.0.0-alpha.6`.
 
 ## Contributing
 

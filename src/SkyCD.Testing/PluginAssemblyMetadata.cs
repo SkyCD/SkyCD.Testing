@@ -39,9 +39,7 @@ public sealed record PluginAssemblyMetadata(
     private static string? ReadAttribute(IReadOnlyList<CustomAttributeData> attributes, string typeName)
     {
         var attribute = attributes.FirstOrDefault(candidate =>
-                candidate.AttributeType.FullName == "SkyCD.SDK.Attributes." + typeName)
-            ?? attributes.FirstOrDefault(candidate =>
-                candidate.AttributeType.FullName == "SkyCD.SDK.Lifecycle." + typeName);
+            candidate.AttributeType.FullName == "SkyCD.SDK.Attributes." + typeName);
         return attribute?.ConstructorArguments[0].Value as string;
     }
 }
