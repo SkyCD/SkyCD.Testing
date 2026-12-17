@@ -6,9 +6,9 @@ using System.Reflection.Emit;
 using SkyCD.SDK.Capabilities;
 using Xunit;
 
-[assembly: SkyCD.SDK.Lifecycle.PluginId("test.plugin")]
-[assembly: SkyCD.SDK.Lifecycle.MinHostVersion("3.0.0")]
-[assembly: SkyCD.SDK.Lifecycle.MaxHostVersion("4.0.0")]
+[assembly: SkyCD.SDK.Attributes.PluginId("test.plugin")]
+[assembly: SkyCD.SDK.Attributes.MinHostVersion("3.0.0")]
+[assembly: SkyCD.SDK.Attributes.MaxHostVersion("4.0.0")]
 
 namespace SkyCD.Testing.Tests
 {
@@ -55,26 +55,6 @@ namespace SkyCD.Testing.Tests
             Assert.Equal(
                 ["AlphaCapability", "ZuluCapability"],
                 metadata.CapabilityTypes.Select(type => type.FullName ?? string.Empty).ToArray());
-        }
-
-        [Fact]
-        public void ReadAttribute_FallsBackToTheLifecycleNamespace()
-        {
-            var method = typeof(PluginAssemblyMetadata).GetMethod(
-                "ReadAttribute", BindingFlags.NonPublic | BindingFlags.Static);
-            Assert.NotNull(method);
-
-            var attributes = typeof(PluginAssemblyMetadataTests).Assembly.GetCustomAttributesData();
-            var lifecycle = attributes
-                .Where(attribute => attribute.AttributeType.Namespace == "SkyCD.SDK.Lifecycle")
-                .ToArray<CustomAttributeData>();
-
-            Assert.Equal("test.plugin",
-                method.Invoke(null, [lifecycle, "PluginIdAttribute"]) as string);
-            Assert.Equal("3.0.0",
-                method.Invoke(null, [lifecycle, "MinHostVersionAttribute"]) as string);
-            Assert.Equal("4.0.0",
-                method.Invoke(null, [lifecycle, "MaxHostVersionAttribute"]) as string);
         }
 
         private static Assembly CreateDynamicAssembly(

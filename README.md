@@ -22,7 +22,7 @@ Packages go to the GitHub Packages feed `https://nuget.pkg.github.com/SkyCD/inde
 
 ```powershell
 dotnet nuget add source https://nuget.pkg.github.com/SkyCD/index.json --name skycd
-dotnet add package SkyCD.Testing --version 3.0.0-alpha.5
+dotnet add package SkyCD.Testing --version 3.0.0-alpha.6
 ```
 
 Put the reference in the plugin's test project, because the helpers are needed only while tests run; nothing from this package belongs in a shipped plugin.
