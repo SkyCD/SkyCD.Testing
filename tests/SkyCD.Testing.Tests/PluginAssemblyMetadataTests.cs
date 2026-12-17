@@ -6,33 +6,9 @@ using System.Reflection.Emit;
 using SkyCD.SDK.Capabilities;
 using Xunit;
 
-[assembly: SkyCD.SDK.Attributes.PluginId("test.plugin")]
-[assembly: SkyCD.SDK.Attributes.MinHostVersion("3.0.0")]
-[assembly: SkyCD.SDK.Attributes.MaxHostVersion("4.0.0")]
-[assembly: SkyCD.SDK.Lifecycle.PluginId("legacy.plugin")]
-[assembly: SkyCD.SDK.Lifecycle.MinHostVersion("2.9.0")]
-[assembly: SkyCD.SDK.Lifecycle.MaxHostVersion("3.1.0")]
-
-namespace SkyCD.SDK.Lifecycle
-{
-    [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = false)]
-    public sealed class PluginIdAttribute(string id) : Attribute
-    {
-        public string Id { get; } = id;
-    }
-
-    [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = false)]
-    public sealed class MinHostVersionAttribute(string version) : Attribute
-    {
-        public string Version { get; } = version;
-    }
-
-    [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = false)]
-    public sealed class MaxHostVersionAttribute(string version) : Attribute
-    {
-        public string Version { get; } = version;
-    }
-}
+[assembly: SkyCD.SDK.Lifecycle.PluginId("test.plugin")]
+[assembly: SkyCD.SDK.Lifecycle.MinHostVersion("3.0.0")]
+[assembly: SkyCD.SDK.Lifecycle.MaxHostVersion("4.0.0")]
 
 namespace SkyCD.Testing.Tests
 {
@@ -93,11 +69,11 @@ namespace SkyCD.Testing.Tests
                 .Where(attribute => attribute.AttributeType.Namespace == "SkyCD.SDK.Lifecycle")
                 .ToArray<CustomAttributeData>();
 
-            Assert.Equal("legacy.plugin",
+            Assert.Equal("test.plugin",
                 method.Invoke(null, [lifecycle, "PluginIdAttribute"]) as string);
-            Assert.Equal("2.9.0",
+            Assert.Equal("3.0.0",
                 method.Invoke(null, [lifecycle, "MinHostVersionAttribute"]) as string);
-            Assert.Equal("3.1.0",
+            Assert.Equal("4.0.0",
                 method.Invoke(null, [lifecycle, "MaxHostVersionAttribute"]) as string);
         }
 
