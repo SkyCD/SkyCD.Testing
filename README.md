@@ -106,11 +106,14 @@ Behaviour a caller has to know. Every type here is `sealed` and nothing is subcl
 
 ## Testing & Quality
 
-This repository has no test project, so no `dotnet test` runs here. These are the steps from `.github/workflows/nuget.yml`, named "Testing NuGet", which triggers on pull requests, pushes to `main`, and `v*` tags.
+`.github/workflows/nuget.yml`, named "Testing NuGet", triggers on pull requests, pushes to `main`, and `v*` tags. It runs:
 
 ```sh
 dotnet restore src/SkyCD.Testing/SkyCD.Testing.csproj --locked-mode
 dotnet format src/SkyCD.Testing/SkyCD.Testing.csproj --verify-no-changes --no-restore --verbosity minimal
+dotnet restore tests/SkyCD.Testing.Tests/SkyCD.Testing.Tests.csproj
+dotnet format tests/SkyCD.Testing.Tests/SkyCD.Testing.Tests.csproj --verify-no-changes --no-restore --verbosity minimal
+dotnet test tests/SkyCD.Testing.Tests/SkyCD.Testing.Tests.csproj -c Release --no-restore
 dotnet pack src/SkyCD.Testing/SkyCD.Testing.csproj -c Release --no-restore --output artifacts
 
 # on tag pushes only
@@ -119,7 +122,7 @@ version=$(dotnet msbuild src/SkyCD.Testing/SkyCD.Testing.csproj -getProperty:Pac
 test "$GITHUB_REF_NAME" = "v$version"
 ```
 
-There is one runner, `ubuntu-latest`, and no operating-system matrix; the pack job installs the .NET SDK version from `global.json` and the publish job requests the matching release line. Quality therefore rests on the format check, the compile inside `dotnet pack`, and the tag-and-version check. That pack step also copies `README.md` and `LICENSE` into the package, so a wrong `PackageReadmeFile` path fails the build. `global.json` sets `rollForward: latestFeature` and `allowPrerelease: false`; the project sets `RestorePackagesWithLockFile`, and `src/SkyCD.Testing/packages.lock.json` records the resolved `SkyCD.SDK` and `xunit.extensibility.core` versions and content hashes (including `xunit.abstractions`), so the `--locked-mode` restore above resolves exactly those versions. `NuGet.Config` clears the source list before adding nuget.org and the `skycd` feed, and maps `SkyCD.SDK` to that feed. `Nullable` is enabled in the project and `ImplicitUsings` is not set, so each source file declares its own usings. Nothing sets `TreatWarningsAsErrors`, the repository has no `Directory.Build.props`, and there is no license, SBOM, or native-asset gate. Publishing pushes the `.nupkg` to the GitHub Packages feed and creates a missing release with `gh release create --verify-tag --prerelease --generate-notes`. Every release so far is a prerelease; the newest is `v3.0.0-alpha.5`.
+There is one runner, `ubuntu-latest`, and no operating-system matrix; the pack job installs the .NET SDK version from `global.json` and the publish job requests the matching release line. Quality therefore rests on the format checks, the helper unit tests in `tests/SkyCD.Testing.Tests` (covering `ByteArrayMetadataStream`, `TestWorkspace`, `PluginAssemblyMetadata` and `RecordingHostCommandApi`), the compile inside `dotnet pack`, and the tag-and-version check. That pack step also copies `README.md` and `LICENSE` into the package, so a wrong `PackageReadmeFile` path fails the build. `global.json` sets `rollForward: latestFeature` and `allowPrerelease: false`; the project sets `RestorePackagesWithLockFile`, and `src/SkyCD.Testing/packages.lock.json` records the resolved `SkyCD.SDK` and `xunit.extensibility.core` versions and content hashes (including `xunit.abstractions`), so the `--locked-mode` restore above resolves exactly those versions. `NuGet.Config` clears the source list before adding nuget.org and the `skycd` feed, and maps `SkyCD.SDK` to that feed. `Nullable` is enabled in the project and `ImplicitUsings` is not set, so each source file declares its own usings. Nothing sets `TreatWarningsAsErrors`, the repository has no `Directory.Build.props`, and there is no license, SBOM, or native-asset gate. Publishing pushes the `.nupkg` to the GitHub Packages feed and creates a missing release with `gh release create --verify-tag --prerelease --generate-notes`. Every release so far is a prerelease; the newest is `v3.0.0-alpha.5`.
 
 ## Contributing
 

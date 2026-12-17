@@ -27,6 +27,9 @@ jobs:
           global-json-file: global.json
       - run: dotnet restore src/SkyCD.Testing/SkyCD.Testing.csproj --locked-mode
       - run: dotnet format src/SkyCD.Testing/SkyCD.Testing.csproj --verify-no-changes --no-restore --verbosity minimal
+      - run: dotnet restore tests/SkyCD.Testing.Tests/SkyCD.Testing.Tests.csproj
+      - run: dotnet format tests/SkyCD.Testing.Tests/SkyCD.Testing.Tests.csproj --verify-no-changes --no-restore --verbosity minimal
+      - run: dotnet test tests/SkyCD.Testing.Tests/SkyCD.Testing.Tests.csproj -c Release --no-restore
       - run: dotnet pack src/SkyCD.Testing/SkyCD.Testing.csproj -c Release --no-restore --output artifacts
       - name: Verify release tag
         if: github.ref_type == 'tag'
