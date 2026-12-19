@@ -139,6 +139,5 @@ There is one runner, `ubuntu-latest`, and no operating-system matrix; the pack j
 - Commit messages begin with the issue number, for example `[12] Accept a wider SDK range in version checks`.
 - Pull requests target `main`, start with `Fixes #<issue-number>: <issue title>`, and list the commands from `## Testing & Quality` that you ran locally.
 - Run `dotnet format src/SkyCD.Testing/SkyCD.Testing.csproj --verify-no-changes` before committing.
-- A new NuGet dependency must pass the SkyCD license gate, which accepts permissive licenses and rejects GPL, LGPL, AGPL, SSPL-1.0, and CC-BY-NC: https://github.com/SkyCD/SkyCD/blob/main/docs/legal/dependency-policy.md
 
 The code is under the BSD-2-Clause license in `LICENSE`, copyright MekDrop, and the package adds no third-party code, artwork or native asset.
