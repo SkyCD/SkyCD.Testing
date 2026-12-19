@@ -43,7 +43,7 @@ Use the .NET SDK version `global.json` pins: it fixes a feature band and disallo
 
 ## Usage
 
-A test creates a helper, hands it to the plugin code, and reads what the helper recorded.
+A test creates a helper, hands it to the plugin code, and reads what the helper recorded. Every type here is `sealed`, so a test sees exactly the behavior the package provides.
 
 ```csharp
 using System.Threading;
@@ -57,6 +57,8 @@ IReadOnlyList<string> notifications = host.Notifications;
 IReadOnlyList<long> navigations = host.Navigations;
 ```
 
+Inspect an assembly's plugin identity and capabilities:
+
 ```csharp
 using System.Reflection;
 using SkyCD.Testing;
@@ -66,6 +68,8 @@ Console.WriteLine(metadata.Id);                    // [PluginId] value, else the
 Console.WriteLine(metadata.AssemblyVersion);       // version of the assembly under test
 Console.WriteLine(metadata.CapabilityTypes.Count); // capability types the host could construct
 ```
+
+`TestWorkspace` and `ByteArrayMetadataStream` from `SkyCD.TestSupport` help with files and bounded reads:
 
 ```csharp
 using System.IO;
@@ -102,7 +106,11 @@ public sealed class PlatformTests
 }
 ```
 
-Behaviour a caller has to know. Every type here is `sealed` and nothing is subclassed, so a test sees exactly the behavior the package provides. `RecordingHostCommandApi` implements `SkyCD.SDK.Capabilities.Menu.IHostCommandApi`, stores requests in call order, honours the `CancellationToken`, and has no internal locking. `PluginAssemblyMetadata.Inspect` throws `ArgumentNullException` for a null assembly, reads `PluginIdAttribute`, `MinHostVersionAttribute`, and `MaxHostVersionAttribute` from `SkyCD.SDK.Attributes`, leaves a missing host version `null`, and orders `CapabilityTypes` ordinally by full type name after skipping abstract types and types without a parameterless constructor. `TestWorkspace` creates its root on first use rather than in the constructor, rejects a blank relative path, throws `ObjectDisposedException` after disposal, and deletes its tree without throwing, so an undisposed workspace leaves one `skycd-tests-*` directory in the system temp path. `ByteArrayMetadataStream` is read-only, its budget defaults to 16 MiB, a read that would pass the budget throws `InvalidOperationException`, and a zero-length read returns 0 without being charged. `WindowsFactAttribute` and `WindowsTheoryAttribute` run only on Windows, `UnixFactAttribute` runs only on Linux or macOS, and `RequiresPwshFactAttribute` runs when `pwsh.exe` (Windows) or `pwsh` (elsewhere) is found on `PATH`; each returns the supplied reason or a default message from `Skip` when the platform check fails.
+- `RecordingHostCommandApi` implements `SkyCD.SDK.Capabilities.Menu.IHostCommandApi`, stores requests in call order, honours the `CancellationToken`, and has no internal locking.
+- `PluginAssemblyMetadata.Inspect` throws `ArgumentNullException` for a null assembly, reads `PluginIdAttribute`, `MinHostVersionAttribute` and `MaxHostVersionAttribute` from `SkyCD.SDK.Attributes`, leaves a missing host version `null`, and orders `CapabilityTypes` ordinally by full type name after skipping abstract types and types without a parameterless constructor.
+- `TestWorkspace` creates its root on first use rather than in the constructor, rejects a blank relative path, throws `ObjectDisposedException` after disposal, and deletes its tree without throwing, so an undisposed workspace leaves one `skycd-tests-*` directory in the system temp path.
+- `ByteArrayMetadataStream` is read-only, its budget defaults to 16 MiB, a read that would pass the budget throws `InvalidOperationException`, and a zero-length read returns 0 without being charged.
+- `WindowsFactAttribute` and `WindowsTheoryAttribute` run only on Windows, `UnixFactAttribute` runs only on Linux or macOS, and `RequiresPwshFactAttribute` runs when `pwsh.exe` (Windows) or `pwsh` (elsewhere) is found on `PATH`; each returns the supplied reason or a default message when the platform check fails.
 
 ## Testing & Quality
 
