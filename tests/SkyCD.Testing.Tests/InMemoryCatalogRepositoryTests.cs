@@ -1,7 +1,8 @@
 using System.Linq;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Extensions;
+using SkyCD.SDK.Models;
+using SkyCD.SDK.Properties;
 using Xunit;
 
 namespace SkyCD.Testing.Tests;
@@ -9,15 +10,18 @@ namespace SkyCD.Testing.Tests;
 public sealed class InMemoryCatalogRepositoryTests
 {
     [Fact]
-    public async Task QueriesAndReplacesFixtureRecords()
+    public async Task QueriesReplacesAndSavesFixtureRecords()
     {
+        var properties = new PropertiesCollection { ["note"] = "fixture" };
         using var repository = new InMemoryCatalogRepository([
-            new CatalogRecord("a", "First", CatalogRecordKind.File) { Size = 1 },
-            new CatalogRecord("b", "Second", CatalogRecordKind.File) { Size = 2 }
-        ]);
-        var names = await repository.QueryDocuments().Where(record => record.Size > 1).Select(record => record.Name).ToListAsync();
+            new CatalogItem("a", "First", CatalogItemKind.File) { Size = 1 },
+            new CatalogItem("b", "Second", CatalogItemKind.File) { Size = 2 }
+        ], properties);
+        var names = await repository.Items.Where(record => record.Size > 1).Select(record => record.Name).ToListAsync();
         Assert.Equal(["Second"], names);
-        await repository.ReplaceDocumentsAsync(new[] { new CatalogRecord("c", "Replacement", CatalogRecordKind.File) }.ToAsyncEnumerable());
-        Assert.Single(repository.QueryDocuments());
+        await repository.Items.ReplaceAsync(new[] { new CatalogItem("c", "Replacement", CatalogItemKind.File) }.ToAsyncEnumerable());
+        Assert.Single(repository.Items);
+        await repository.SaveAsync();
+        Assert.Equal("fixture", repository.Properties["note"]);
     }
 }
