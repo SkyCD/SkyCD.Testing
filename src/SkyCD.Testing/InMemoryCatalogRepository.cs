@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Sources;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -81,11 +82,7 @@ public sealed class InMemoryCatalogRepository : ICatalog, ICatalogItemsCollectio
         return Task.CompletedTask;
     }
 
-    public Task UpsertAsync(ICatalogMediaToken token, CatalogItem record, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException("The in-memory fixture has no live source registrations.");
 
-    public Task DeleteAsync(ICatalogMediaToken token, string sourceRecordId, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException("The in-memory fixture has no live source registrations.");
 
     public void Dispose() => disposed = true;
 
