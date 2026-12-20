@@ -32,9 +32,6 @@ public sealed class InMemoryCatalogRepository : ICatalog, ICatalogItemsCollectio
 
     public ICatalogItemsCollection Items => this;
 
-    private readonly InMemoryActionLogCollection actionLog = new();
-    public IActionLogCollection ActionLog => actionLog;
-
     public event EventHandler<CatalogItem>? Changed;
 
     public PropertiesCollection Properties { get; }
@@ -83,10 +80,6 @@ public sealed class InMemoryCatalogRepository : ICatalog, ICatalogItemsCollectio
             .Concat(records.Where(item => !next.ContainsKey(item.Id))).ToArray();
         records = replacement;
         query = CreateQuery();
-        actionLog.AppendRange(changes.Select(item => new ActionLogItem(
-            Guid.NewGuid(), typeof(CatalogItem), item.Id, DateTime.UtcNow, null,
-            !next.ContainsKey(item.Id) ? ActionLogOperation.Deleted :
-                previous.ContainsKey(item.Id) ? ActionLogOperation.Replaced : ActionLogOperation.Created, "items")));
         foreach (var item in changes) Changed?.Invoke(this, item);
     }
 
