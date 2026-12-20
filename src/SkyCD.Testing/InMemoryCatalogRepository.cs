@@ -32,6 +32,8 @@ public sealed class InMemoryCatalogRepository : ICatalog, ICatalogItemsCollectio
 
     public ICatalogItemsCollection Items => this;
 
+    public ICatalogActionLogCollection ActionLog { get; } = new CatalogActionLogSnapshot([]);
+
     public event EventHandler<CatalogItem>? Changed;
 
     public PropertiesCollection Properties { get; }
