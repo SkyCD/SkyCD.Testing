@@ -32,6 +32,8 @@ public sealed class InMemoryCatalogRepository : ICatalog, ICatalogItemsCollectio
 
     public ICatalogItemsCollection Items => this;
 
+    public event EventHandler<CatalogItem>? Changed;
+
     public PropertiesCollection Properties { get; }
 
     public Type ElementType => typeof(CatalogItem);
@@ -71,8 +73,14 @@ public sealed class InMemoryCatalogRepository : ICatalog, ICatalogItemsCollectio
     public async Task ReplaceAsync(IAsyncEnumerable<CatalogItem> documents, CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        records = await documents.ToArrayAsync(cancellationToken);
+        var replacement = await documents.ToArrayAsync(cancellationToken);
+        var previous = records.ToDictionary(item => item.Id);
+        var next = replacement.ToDictionary(item => item.Id);
+        var changes = replacement.Where(item => !previous.TryGetValue(item.Id, out var old) || old != item)
+            .Concat(records.Where(item => !next.ContainsKey(item.Id))).ToArray();
+        records = replacement;
         query = CreateQuery();
+        foreach (var item in changes) Changed?.Invoke(this, item);
     }
 
     public Task SaveAsync(CancellationToken cancellationToken = default)
