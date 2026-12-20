@@ -32,7 +32,8 @@ public sealed class InMemoryCatalogRepository : ICatalog, ICatalogItemsCollectio
 
     public ICatalogItemsCollection Items => this;
 
-    public IActionLogCollection ActionLog { get; } = new ActionLogSnapshot([]);
+    private readonly InMemoryActionLogCollection actionLog = new();
+    public IActionLogCollection ActionLog => actionLog;
 
     public event EventHandler<CatalogItem>? Changed;
 
@@ -82,7 +83,14 @@ public sealed class InMemoryCatalogRepository : ICatalog, ICatalogItemsCollectio
             .Concat(records.Where(item => !next.ContainsKey(item.Id))).ToArray();
         records = replacement;
         query = CreateQuery();
-        foreach (var item in changes) Changed?.Invoke(this, item);
+        foreach (var item in changes)
+        {
+            var operation = !next.ContainsKey(item.Id) ? ActionLogOperation.Deleted :
+                previous.ContainsKey(item.Id) ? ActionLogOperation.Replaced : ActionLogOperation.Created;
+            actionLog.Append(new ActionLogItem(Guid.NewGuid().ToString("N"), typeof(CatalogItem), item.Id,
+                DateTime.UtcNow, null, operation, "items"));
+            Changed?.Invoke(this, item);
+        }
     }
 
     public Task SaveAsync(CancellationToken cancellationToken = default)
