@@ -84,7 +84,7 @@ public sealed class InMemoryCatalogRepository : ICatalog, ICatalogItemsCollectio
         records = replacement;
         query = CreateQuery();
         actionLog.AppendRange(changes.Select(item => new ActionLogItem(
-            Guid.NewGuid().ToString("N"), typeof(CatalogItem), item.Id, DateTime.UtcNow, null,
+            Guid.NewGuid(), typeof(CatalogItem), item.Id, DateTime.UtcNow, null,
             !next.ContainsKey(item.Id) ? ActionLogOperation.Deleted :
                 previous.ContainsKey(item.Id) ? ActionLogOperation.Replaced : ActionLogOperation.Created, "items")));
         foreach (var item in changes) Changed?.Invoke(this, item);
