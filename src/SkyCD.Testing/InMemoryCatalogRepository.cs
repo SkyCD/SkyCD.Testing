@@ -32,7 +32,7 @@ public sealed class InMemoryCatalogRepository : ICatalog, ICatalogItemsCollectio
 
     public ICatalogItemsCollection Items => this;
 
-    public ICatalogActionLogCollection ActionLog { get; } = new CatalogActionLogSnapshot([]);
+    public IActionLogCollection ActionLog { get; } = new ActionLogSnapshot([]);
 
     public event EventHandler<CatalogItem>? Changed;
 
