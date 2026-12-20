@@ -11,7 +11,7 @@
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.113, 4.0.0)"/>
+        <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.115, 4.0.0)"/>
         <PackageReference Include="xunit.extensibility.core" Version="[2.9.3]" PrivateAssets="all"/>
         <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath=""/>
     </ItemGroup>
