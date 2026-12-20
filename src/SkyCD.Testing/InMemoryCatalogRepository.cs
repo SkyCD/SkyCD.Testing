@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Sources;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -30,6 +31,8 @@ public sealed class InMemoryCatalogRepository : ICatalog, ICatalogItemsCollectio
     public string Id { get; }
 
     public ICatalogItemsCollection Items => this;
+
+    public event EventHandler<CatalogItem>? Changed;
 
     public PropertiesCollection Properties { get; }
 
@@ -70,8 +73,14 @@ public sealed class InMemoryCatalogRepository : ICatalog, ICatalogItemsCollectio
     public async Task ReplaceAsync(IAsyncEnumerable<CatalogItem> documents, CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        records = await documents.ToArrayAsync(cancellationToken);
+        var replacement = await documents.ToArrayAsync(cancellationToken);
+        var previous = records.ToDictionary(item => item.Id);
+        var next = replacement.ToDictionary(item => item.Id);
+        var changes = replacement.Where(item => !previous.TryGetValue(item.Id, out var old) || old != item)
+            .Concat(records.Where(item => !next.ContainsKey(item.Id))).ToArray();
+        records = replacement;
         query = CreateQuery();
+        foreach (var item in changes) Changed?.Invoke(this, item);
     }
 
     public Task SaveAsync(CancellationToken cancellationToken = default)
@@ -81,11 +90,7 @@ public sealed class InMemoryCatalogRepository : ICatalog, ICatalogItemsCollectio
         return Task.CompletedTask;
     }
 
-    public Task UpsertAsync(ICatalogMediaToken token, CatalogItem record, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException("The in-memory fixture has no live source registrations.");
 
-    public Task DeleteAsync(ICatalogMediaToken token, string sourceRecordId, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException("The in-memory fixture has no live source registrations.");
 
     public void Dispose() => disposed = true;
 
