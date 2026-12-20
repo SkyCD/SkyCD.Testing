@@ -5,6 +5,7 @@ using System.Linq;
 using System.Linq.Expressions;
 using SkyCD.SDK.Collections;
 using SkyCD.SDK.Models;
+using SkyCD.SDK.Plugins;
 
 namespace SkyCD.Testing;
 
@@ -14,11 +15,19 @@ public sealed class InMemoryActionLogCollection : IActionLogCollection
 
     public event EventHandler<IActionLogItem>? Changed;
 
-    public void Append(IActionLogItem entry)
+    public void AppendRange(IEnumerable<IActionLogItem> actions)
     {
-        ArgumentNullException.ThrowIfNull(entry);
-        entries.Add(entry);
-        Changed?.Invoke(this, entry);
+        var recorded = actions.ToArray();
+        entries.AddRange(recorded);
+        if (Changed is not { } handlers) return;
+        foreach (var action in recorded)
+        {
+            foreach (EventHandler<IActionLogItem> handler in handlers.GetInvocationList())
+            {
+                try { handler(this, action); }
+                catch (Exception exception) { PluginFailure.Publish(handler.Method.DeclaringType ?? typeof(InMemoryActionLogCollection), "action-log", exception); }
+            }
+        }
     }
 
     public IActionLogItem? FindById(string id) => entries.SingleOrDefault(entry => entry.Id == id);
