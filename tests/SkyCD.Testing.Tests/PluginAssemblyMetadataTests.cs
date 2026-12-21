@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using SkyCD.SDK.Capabilities;
+using SkyCD.SDK.Plugins;
 using Xunit;
 
 [assembly: SkyCD.SDK.Attributes.PluginId("test.plugin")]

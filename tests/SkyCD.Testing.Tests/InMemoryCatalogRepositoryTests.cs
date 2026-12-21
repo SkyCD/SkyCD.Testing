@@ -1,8 +1,8 @@
 using System.Linq;
 using System.Threading.Tasks;
-using SkyCD.SDK.Extensions;
-using SkyCD.SDK.Models;
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Queries;
+using SkyCD.SDK.Database.Catalog.Items;
+using SkyCD.SDK.Database.Catalog.Properties;
 using Xunit;
 
 namespace SkyCD.Testing.Tests;
