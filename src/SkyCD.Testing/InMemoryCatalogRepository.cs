@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Sources;
+
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -6,10 +6,10 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Collections;
-using SkyCD.SDK.Models;
-using SkyCD.SDK.Properties;
+
+using SkyCD.SDK.Database.Catalog.Items;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Properties;
 
 namespace SkyCD.Testing;
 
