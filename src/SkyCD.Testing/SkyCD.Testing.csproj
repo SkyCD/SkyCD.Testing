@@ -8,9 +8,11 @@
         <RepositoryUrl>https://github.com/SkyCD/SkyCD.Testing</RepositoryUrl>
         <PackageLicenseExpression>BSD-2-Clause</PackageLicenseExpression>
         <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageIcon>package-icon.png</PackageIcon>
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     </PropertyGroup>
     <ItemGroup>
+        <None Update="package-icon.png" Pack="true" PackagePath="/" />
         <PackageReference Include="SkyCD.SDK" Version="[3.0.0-alpha.121, 4.0.0)"/>
         <PackageReference Include="xunit.extensibility.core" Version="[2.9.3]" PrivateAssets="all"/>
         <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath=""/>
